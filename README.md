@@ -37,6 +37,21 @@ https://raw.githubusercontent.com/pudge0313/prompt-registry/master/recipes/index
 
 recipe 字段按插件 `lib/recipes.mjs` 的 `normalizeRecipe` 生成：`id`(≤48, kebab-case) / `title{zh,en}` / `summary` / `category` / `tags`(≤6) / `prompt`(≤8000) / `cover`(https) / `author` / `source{url}` / `tested`；`slots` 与 `inputs` 置空。
 
+#### 封面加载慢 / 一片空白
+
+玩法库每张卡片请求 `/__dsh_images/cover/<ref>`，插件没缓存时才去远端取（单张 20 秒超时）。这 1416 条的封面大多在 GitHub / Twitter 图床，国内直连拉不动，所以卡片长时间空白。
+
+跑一次预取，把封面缩成 640px webp 放进插件自己的缓存目录：
+
+```bash
+python scripts/prefetch-covers.py            # 全量补齐，已缓存的自动跳过
+python scripts/prefetch-covers.py --limit 30 # 先试跑
+```
+
+缓存位置 `~/.dsh/cache/images/recipes/cache/<sourceKey>-covers/`，文件名为 `<id>-<sha1(cover)[:8]>.<ext>`，与插件 `coverStem()` 完全一致，放对之后刷新页面即为本地读图。
+
+取图策略：raw.githubusercontent / youmind / imgedify / googleapis 直连；`cdn.jsdelivr.net` 改写回 raw；`camo.githubusercontent.com` 解开十六进制取原图；twimg、github 附件、linux.do 等走 `images.weserv.nl` 中转。仍失败的条目跳过，界面显示占位。
+
 ### Infinite_Canvas
 
 1. 把整个目录推到自己的仓库（比如 `pudge0313/prompt-registry`），保持 `index.json` 在仓库根目录。
