@@ -170,6 +170,13 @@ function main() {
         recipes,
     };
 
+    // 内容没变就不重写：避免每次同步都产生只改 updatedAt 的空提交
+    const previous = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
+    if (previous && JSON.stringify(previous.recipes) === JSON.stringify(recipes)) {
+        console.log(`recipes    ${recipes.length} 条，与现有 ${path.relative(ROOT, OUT)} 一致，跳过写入`);
+        return;
+    }
+
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     const text = JSON.stringify(index, null, 2);
     fs.writeFileSync(OUT, `${text}\n`, 'utf8');

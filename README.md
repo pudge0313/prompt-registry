@@ -19,6 +19,20 @@
 
 字段与运行时一致：`title` / `prompt` 必填，封面取 `coverUrl`，没有则回落到 `referenceImageUrls[0]`；`coverUrl` 和参考图都已转成绝对地址。
 
+## 更新（上游出新玩法后）
+
+上游每次重新生成都会改 `dist/manifest.json` 的 `generatedAt` / `registryHash`，所以先比 manifest 就能知道有没有新增，不用盲拉。
+
+```powershell
+pwsh -File scripts/update.ps1 -Check    # 只看上游有没有更新
+pwsh -File scripts/update.ps1           # 下载 + 重建 + 预取新封面，不推送
+pwsh -File scripts/update.ps1 -Push     # 推送 Gitee / GitHub
+```
+
+链路：`fetch-upstream.py` 拉 manifest 与 7 个源（校验 count / sha256）→ `build-prompt-registry.mjs` 重建 `index.json`、`prompts*.json`、`sources/` → `build-recipe-index.mjs` 重建 `recipes/index.json`（内容没变就不重写）→ `prefetch-covers.py` 只补新增封面。
+
+推送后 DSH 里打开「玩法库 → 订阅源 → 刷新订阅源」，插件就会重新拉索引；不动它的话，非 GitHub 源的过期时间是 7 天。
+
 ## 用法
 
 ### DSH Images 插件（玩法库）
